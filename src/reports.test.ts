@@ -15,7 +15,7 @@ const rows = (slug: string, from = '') => {
 const total = (slug: string, col: string, from?: string) => rows(slug, from).reduce((n, r) => n + ((r[col] as number) ?? 0), 0);
 
 test('Home’s tables and the Reports page’s season views, one per pill', () => {
-	expect(reports.map((r) => r.slug)).toEqual(['planting', 'trees', 'caches', 'blocks', 'quality', 'surveys', 'bag-ups', 'people', 'maps', 'companies', 'edits']);
+	expect(reports.map((r) => r.slug)).toEqual(['planting', 'trees', 'caches', 'blocks', 'quality', 'surveys', 'bag-ups', 'people', 'maps', 'companies', 'edits', 'backdated']);
 	expect(seasonReports.map((r) => r.slug)).toEqual(['block-totals', 'days', 'seedlots']);
 });
 
@@ -88,7 +88,9 @@ test('quality pays on the 704 curve', () => {
 
 test('every column of people’s names is headed so the table draws each name as their pill', () => {
 	const names = new Set(query("SELECT coalesce(nullif(alias, ''), username) AS n FROM personView").map((r) => r.n));
-	const unmarked = [...reports.map((r) => [r.slug, query(r.sql)] as const), ...seasonReports.map((r) => [r.slug, query(r.sql, [''])] as const)].flatMap(([slug, rs]) =>
+	// Back-dated reads a column only the cloud copy has; backdated.test.ts checks its people.
+	const phone = reports.filter((r) => r.slug !== 'backdated');
+	const unmarked = [...phone.map((r) => [r.slug, query(r.sql)] as const), ...seasonReports.map((r) => [r.slug, query(r.sql, [''])] as const)].flatMap(([slug, rs]) =>
 		Object.keys(rs[0] ?? {})
 			.filter((c) => rs.some((r) => r[c] != null) && rs.every((r) => r[c] == null || names.has(r[c])) && !PERSON_NAME.test(c))
 			.map((c) => `${slug}: ${c}`),

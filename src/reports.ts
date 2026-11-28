@@ -3,6 +3,9 @@ const person = (a: string) => `coalesce(nullif(${a}.alias, ''), ${a}.username)`;
 const counted = (s: string, x: string) => `coalesce(${s}.treesQty, round(${s}.boxQty * ${x}.boxSizeQty))`;
 // A 3.99 m quality plot: 50.01 m², so 199.94 plots to the hectare.
 const PLOTS_PER_HA = 10000 / (Math.PI * 3.99 ** 2);
+// A crew can be in the bush, offline, for a ten-day shift.
+export const BACKDATED_DAYS = 14;
+const early = (x: string) => `julianday(${x}.reached) - julianday(${x}.claimed)`;
 
 /** The stable way to read a Get Cache file: one SQL each over the …View views, in the app's words, no keys. */
 export const reports = [
@@ -156,6 +159,34 @@ export const reports = [
 		description: 'Why each thing was changed, in the editor’s words.',
 		sql: `SELECT strftime('%Y-%m-%d %H:%M', n.createdAt, 'localtime') AS "time", ${person('p')} AS "by", replace(n.tableName, 'Table', '') AS "what", n.reason AS "reason"
 			FROM editNoteTable n LEFT JOIN personView p ON p.personKey = n.createdByKey ORDER BY n.createdAt DESC`,
+	},
+	{
+		slug: 'backdated',
+		title: 'Back-dated',
+		description: `What the phone says happened more than ${BACKDATED_DAYS} days before the cloud first heard of it.`,
+		// centralReceivedAt exists only in the cloud copy: on a phone's own file this report is empty. A planted date
+		// counts from the first version that carried it, so a later edit to anything else leaves an old bag-up alone;
+		// a date any version of which reached Central before the stamp existed is never flagged.
+		sql: `WITH d AS (SELECT bagUpKey, plantedDt, min(centralReceivedAt) AS reached FROM bagUpTable WHERE plantedDt <> ''
+					GROUP BY bagUpKey, plantedDt HAVING count(*) = count(centralReceivedAt)),
+				x(what, name, byKey, claimed, reached) AS (
+					SELECT 'bag-up planted date', k.blockName, e.createdByKey, d.plantedDt, d.reached FROM d JOIN bagUpEntity e USING (bagUpKey)
+						LEFT JOIN bagUpView b USING (bagUpKey) LEFT JOIN blockView k ON k.blockKey = b.blockKey
+					UNION ALL SELECT 'bag-up', k.blockName, v.editedByKey, v.createdAt, v.centralReceivedAt FROM bagUpTable v LEFT JOIN blockView k USING (blockKey)
+					UNION ALL SELECT 'tally', k.blockName, v.editedByKey, v.createdAt, v.centralReceivedAt FROM tallyTable v
+						LEFT JOIN bagUpView b USING (bagUpKey) LEFT JOIN blockView k ON k.blockKey = b.blockKey
+					UNION ALL SELECT 'block', v.blockName, v.editedByKey, v.createdAt, v.centralReceivedAt FROM blockTable v
+					UNION ALL SELECT 'piece or pin', v.featureName, v.editedByKey, v.createdAt, v.centralReceivedAt FROM mapFeatureTable v
+					UNION ALL SELECT 'quality survey', v.surveyName, v.editedByKey, v.createdAt, v.centralReceivedAt FROM qaSurveyTable v
+					UNION ALL SELECT 'quality plot', s.surveyName, v.editedByKey, v.createdAt, v.centralReceivedAt FROM qaPlotTable v LEFT JOIN qaSurveyView s USING (qaSurveyKey)
+					UNION ALL SELECT 'cache count', f.featureName, v.countedByKey, v.createdAt, v.centralReceivedAt FROM stockTable v LEFT JOIN mapFeatureView f USING (mapFeatureKey)
+					UNION ALL SELECT 'delivery', f.featureName, v.deliveredByKey, v.createdAt, v.centralReceivedAt FROM deliveryTable v LEFT JOIN mapFeatureView f USING (mapFeatureKey))
+			SELECT x.what AS "what", x.name AS "name", ${person('p')} AS "by", date(x.claimed) AS "claimed",
+				strftime('%Y-%m-%d %H:%M', x.reached, 'localtime') AS "reached the cloud", CAST(${early('x')} AS INTEGER) AS "days early"
+			FROM x LEFT JOIN personView p ON p.personKey = x.byKey
+			WHERE ${early('x')} > ${BACKDATED_DAYS}
+			ORDER BY ${early('x')} DESC`,
+		noSum: ['days early'],
 	},
 ];
 

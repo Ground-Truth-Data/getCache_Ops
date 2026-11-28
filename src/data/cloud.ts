@@ -52,6 +52,8 @@ export async function build(read = rest, page = 1000): Promise<Uint8Array> {
 			.map((r) => String(r[0]))
 			.filter((t) => !LIVE_TABLES.includes(t));
 		for (const table of tables) {
+			// Central's own stamp of when the row first reached it, which no phone has: the Back-dated report reads it.
+			db.exec(`ALTER TABLE "${table}" ADD COLUMN centralReceivedAt TEXT`);
 			const cols = db.exec({ sql: 'SELECT name FROM pragma_table_info(?)', bind: [table], rowMode: 'array', returnValue: 'resultRows' }).map((r) => String(r[0]));
 			const insert = db.prepare(`INSERT INTO "${table}" (${cols.map((c) => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`);
 			try {

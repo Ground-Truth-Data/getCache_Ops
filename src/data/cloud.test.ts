@@ -17,7 +17,8 @@ async function central(path: string, range = '0-999'): Promise<Response> {
 	const [table, q] = path.split('?');
 	const cols = decodeURIComponent(q.replace('select=', '')).split(',');
 	const [from, to] = range.split('-').map(Number);
-	const rows = sample.prepare(`SELECT ${cols.map((c) => `"${c}"`).join(',')} FROM "${table}" LIMIT ? OFFSET ?`).all(to - from + 1, from);
+	// The sample is a phone's file: Central's own stamp reads as a row from before it existed.
+	const rows = sample.prepare(`SELECT ${cols.map((c) => (c === 'centralReceivedAt' ? `NULL AS "${c}"` : `"${c}"`)).join(',')} FROM "${table}" LIMIT ? OFFSET ?`).all(to - from + 1, from);
 	return Response.json(rows);
 }
 
@@ -118,6 +119,18 @@ test("builds the Phone schema from Central's rows, and the reports read it", asy
 	expect(query('PRAGMA user_version')).toEqual([{ user_version: 57 }]);
 	expect(query(perDay)).toEqual(perDayInSample);
 	expect(query('SELECT count(*) AS n FROM tallyTable')).toEqual([sample.prepare('SELECT count(*) AS n FROM tallyTable').get()].map((r) => ({ ...r })));
+});
+
+test('asks Central for when each row first reached it, and keeps it', async () => {
+	const asked: string[] = [];
+	const at = '2026-11-28T12:00:00.123456+00:00';
+	const read = async (path: string) => {
+		asked.push(path);
+		return Response.json(path.startsWith('blockEntity?') ? [{ blockKey: 'k', createdAt: '2026-11-01', createdByKey: 'p', centralReceivedAt: at }] : []);
+	};
+	await openDatabase(await build(read));
+	expect(asked.filter((p) => !decodeURIComponent(p).includes('centralReceivedAt'))).toEqual([]);
+	expect(query('SELECT centralReceivedAt FROM blockEntity')).toEqual([{ centralReceivedAt: at }]);
 });
 
 /** Ops' IndexedDB cache, holding `kept` by authId: each request answers on the next microtask, as a browser's does. */
