@@ -172,3 +172,16 @@ test.each([
 	expect(warn).toHaveBeenCalled();
 	expect(cookieSession().refresh_token).toBe('r1');
 });
+
+test("a refresh refused because another tab already spent the token uses that tab's new session", async () => {
+	const auth = await at('brinkman.getcacheops.org');
+	jar.cookie = `gc-ops-session=${encodeURIComponent(JSON.stringify(user(inSeconds(30))))}`;
+	vi.spyOn(console, 'warn').mockImplementation(() => {});
+	const rotated = { ...user(), access_token: 'a2', refresh_token: 'r2' };
+	fetch.mockImplementation(async () => {
+		jar.cookie = `gc-ops-session=${encodeURIComponent(JSON.stringify(rotated))}`;
+		return Response.json({ msg: 'Invalid Refresh Token: Already Used' }, { status: 400 });
+	});
+	expect(await auth.fresh()).toEqual(rotated);
+	expect(cookieSession().refresh_token).toBe('r2');
+});

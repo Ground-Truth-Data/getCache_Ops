@@ -66,6 +66,8 @@ export function fresh(now = false): Promise<Session | null> {
 		.catch((e) => {
 			console.warn('[ops] sign-in refresh failed', e);
 			if (e.status !== 400 && e.status !== 401) throw e;
+			// Another tab, or the app, may have spent this refresh token first and stored its new session.
+			if (stored()?.refresh_token !== s.refresh_token) return session();
 			keep(null);
 			return null;
 		})
