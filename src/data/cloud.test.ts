@@ -58,7 +58,7 @@ test('a first pull that fails, with nothing cached, hands over to the signed-out
 	browser(3600, () => new Response('', { status: 401 }));
 	const onBytes = vi.fn();
 	const onOut = vi.fn();
-	const stop = follow(onBytes, onOut);
+	const stop = follow(onBytes, onOut, () => {});
 	await settle();
 	stop();
 	expect(onBytes).not.toHaveBeenCalled();
@@ -67,10 +67,25 @@ test('a first pull that fails, with nothing cached, hands over to the signed-out
 	vi.unstubAllEnvs();
 });
 
+test('a pull Central fails, for a signed-in planter, says what failed and keeps them signed in', async () => {
+	browser(3600, (path) => (path.startsWith('orgTable') ? new Response('', { status: 500 }) : Response.json([])));
+	const onBytes = vi.fn();
+	const onOut = vi.fn();
+	const onFail = vi.fn();
+	const stop = follow(onBytes, onOut, onFail);
+	await settle();
+	stop();
+	expect(onOut).not.toHaveBeenCalled();
+	expect(onFail).toHaveBeenCalledWith('Central orgTable: HTTP 500');
+	expect(signedIn()).toEqual({ authId: 'u1', email: 'p@x' });
+	vi.unstubAllGlobals();
+	vi.unstubAllEnvs();
+});
+
 test('an account with no upload yet lands on its empty copy at once', async () => {
 	browser(3600, () => Response.json([]));
 	const onBytes = vi.fn();
-	const stop = follow(onBytes, () => {});
+	const stop = follow(onBytes, () => {}, () => {});
 	await settle();
 	stop();
 	expect(onBytes).toHaveBeenCalledOnce();
@@ -150,7 +165,7 @@ test("the last copy shows at once; Central's newer one replaces it and is kept f
 	const kept = new Map<string, unknown>([['u1', { cursor: 'dawn', bytes: new Uint8Array([1]) }]]);
 	cache(kept);
 	const onBytes = vi.fn();
-	const stop = follow(onBytes, () => {});
+	const stop = follow(onBytes, () => {}, () => {});
 	await settle();
 	stop();
 	expect(onBytes.mock.calls.map(([bytes, at]) => [bytes.length, at])).toEqual([[1, 'dawn'], [expect.any(Number), 'noon']]);
@@ -163,7 +178,7 @@ test('a kept copy Central has not moved past is not rebuilt', async () => {
 	browser(3600, central2('dawn'));
 	cache(new Map([['u1', { cursor: 'dawn', bytes: new Uint8Array([1]) }]]));
 	const onBytes = vi.fn();
-	const stop = follow(onBytes, () => {});
+	const stop = follow(onBytes, () => {}, () => {});
 	await settle();
 	stop();
 	expect(onBytes.mock.calls.map(([, at]) => at)).toEqual(['dawn']);

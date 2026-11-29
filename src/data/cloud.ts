@@ -16,9 +16,11 @@ export function signedIn(): { authId: string; email: string } | null {
 	return s?.user?.id ? { authId: s.user.id, email: s.user.email ?? '' } : null;
 }
 
+class SignedOut extends Error {}
+
 async function rest(path: string, range?: string): Promise<Response> {
 	const s = await fresh();
-	if (!s) throw new Error('signed out of Get Cache');
+	if (!s) throw new SignedOut('signed out of Get Cache');
 	const res = await fetch(`${env.PUBLIC_GC_RT_supabase_address}/rest/v1/${path}`, {
 		headers: {
 			apikey: env.PUBLIC_GC_RT_supabase_key,
@@ -27,7 +29,7 @@ async function rest(path: string, range?: string): Promise<Response> {
 			...(range ? { range } : {}),
 		},
 	});
-	if (res.status === 401) throw new Error('your sign-in has expired: sign in to Get Cache again');
+	if (res.status === 401) throw new SignedOut('your sign-in has expired: sign in to Get Cache again');
 	return res;
 }
 
@@ -101,9 +103,9 @@ const idb = <T>(run: (s: IDBObjectStore) => IDBRequest<T>, mode: IDBTransactionM
 
 /** Hands over the cached copy, then a fresh one whenever Central takes a phone upload: checked
  *  now, on focus, and every 30 s while visible. `at` is when Central took it. Calls `onOut` and
- *  stops when the token lapses, or when the first pull fails with nothing to show: the page
- *  lands on data or on signed out, never on a wait. */
-export function follow(onBytes: (bytes: Uint8Array, at: string) => void, onOut: () => void): () => void {
+ *  stops when the token lapses; any other failed pull goes to `onFail` and the planter stays
+ *  signed in: the page lands on data, on the failure, or on signed out, never on a wait. */
+export function follow(onBytes: (bytes: Uint8Array, at: string) => void, onOut: () => void, onFail: (why: string) => void): () => void {
 	const who = signedIn();
 	if (!who) return (onOut(), () => {});
 	let seen: string | undefined;
@@ -121,7 +123,8 @@ export function follow(onBytes: (bytes: Uint8Array, at: string) => void, onOut: 
 			}
 		} catch (e) {
 			console.warn('[ops] pull failed', e);
-			if (seen === undefined || !signedIn()) (stop(), onOut());
+			if (e instanceof SignedOut || !signedIn()) (stop(), onOut());
+			else onFail((e as Error).message);
 		} finally {
 			busy = false;
 		}

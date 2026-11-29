@@ -63,6 +63,7 @@
 				updated = at ? Date.parse(at) : undefined;
 			},
 			() => ((account = null), (following = false)),
+			(why) => (error = `${LIVE}: ${why}`),
 		);
 	}
 	// Only Get Cache's own site can read the planter's file and sign-in: a popup there sends a copy here.
