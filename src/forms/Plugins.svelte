@@ -11,8 +11,7 @@
 	import Response from './Response.svelte';
 	import { session } from '../data/auth';
 	import InboxChrome from '../../_rapper/gc/InboxChrome.svelte';
-	import GoChevron from '../../_rapper/gc/GoChevron.svelte';
-	import RowShell from '../../_rapper/gc/RowShell.svelte';
+	import NestPill from '../../_rapper/gc/NestPill.svelte';
 	import IdentityPill, { type Identity } from '../../_rapper/gc/IdentityPill.svelte';
 	import HeaderLink from '../../_rapper/gc/HeaderLink.svelte';
 	import FormView from '../../_rapper/gc/FormView.svelte';
@@ -311,16 +310,15 @@
 					{#each unfolded.get(p.id) ?? [] as a (a.id)}
 						{@const to = `plugins/answers/${p.id}/${a.id}`}
 						<div class="sub" class:pressed={pressing === a.id}>
-							<RowShell title={p.title || 'Untitled'} tier="child" onclick={() => press(a.id, () => navigate(to))}>
+							<NestPill ongo={() => press(a.id, () => navigate(to))} goLabel={p.title || 'Untitled'}>
 								{#snippet glyph()}<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--rust)" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>{/snippet}
-								{#snippet subtitle()}
-									<IdentityPill who={submitter(a.editedByKey)} /><span class="rt-row__num">{saved(a.filledAt)}</span>
+								{#snippet corner()}<span class="nest-sage">{ago(a.filledAt)}</span>{/snippet}
+								<span class="nest-line">{p.title || 'Untitled'}</span>
+								<span class="nest-line nest-meta">
+									<IdentityPill who={submitter(a.editedByKey)} /><span class="nest-time">{saved(a.filledAt)}</span>
 									{#if a.lat != null}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--rt-cream)" stroke-width="1.7" stroke-linejoin="round" role="img" aria-label="GPS stamped" data-gps><path d="M6 4h12l4 5-10 11L2 9z M2 9h20 M9 4l-2 5 5 11 5-11-2-5" /></svg>{/if}
-								{/snippet}
-								{#snippet end()}
-									<span class="rt-row__cell rt-row__cell--chevron" aria-hidden="true"><span class="rt-row__when text-(--rt-sage)!">{ago(a.filledAt)}</span><GoChevron /></span>
-								{/snippet}
-							</RowShell>
+								</span>
+							</NestPill>
 						</div>
 					{/each}
 				</div>

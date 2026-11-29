@@ -1,4 +1,4 @@
-<!-- The inbox's top: pill rows, search and buttons; RowCard draws the rows below it. Get Cache's inbox and Ops' plugins both draw through it. -->
+<!-- The inbox's top: pill rows, search and buttons. Get Cache's inbox and Ops' plugins both draw through it. -->
 <script lang="ts" module>
 export type ChromePill = { key: string; label: string; icon?: string | null; sep?: "chev" | "div" | null; on?: boolean; chain?: boolean };
 export type ChromeButton = { label: string; aria?: string; icon: Snippet; gold?: boolean; /** Gold border on black: the lead button without the fancy fill. */ ring?: boolean; onclick?: () => void; href?: string; /** As wide as its label, not an even share of the row. */ hug?: boolean };
@@ -24,9 +24,11 @@ type Props = {
     searchEnd?: Snippet;
     below?: Snippet;
     buttons?: ChromeButton[];
+    /** Search above the pill rows, not under them. */
+    searchFirst?: boolean;
 };
 
-let { rows = [], onpill, query = $bindable(""), placeholder, clearLabel, pillsEnd, searchEnd, below, buttons = [] }: Props = $props();
+let { rows = [], onpill, query = $bindable(""), placeholder, clearLabel, pillsEnd, searchEnd, below, buttons = [], searchFirst = false }: Props = $props();
 
 let scrollers = $state<HTMLElement[]>([]);
 // The lit pill slides to the front, so its row scrolls back to show it.
@@ -38,23 +40,36 @@ $effect(() => {
 });
 </script>
 
+{#snippet search()}
+    {#if rows.length}
+        <div class="inbox-search">
+            <div class="inbox-search-field">
+                <SearchInput bind:value={query} {placeholder} {clearLabel} />
+            </div>
+            {@render searchEnd?.()}
+        </div>
+        {@render below?.()}
+    {/if}
+{/snippet}
+
 {#if rows.length || buttons.length}
-    <div class="inbox2-chrome">
+    <div class="inbox-chrome">
+        {#if searchFirst}{@render search()}{/if}
         {#each rows as row, ri (ri)}
-            <div class="inbox2-pills" bind:this={scrollers[ri]}>
+            <div class="inbox-pills" bind:this={scrollers[ri]}>
                 {#each row as p (p.key)}
-                    <span class="inbox2-pill-slot" animate:flip={{ duration: 460 }}>
+                    <span class="inbox-pill-slot" animate:flip={{ duration: 460 }}>
                         {#if p.sep === "div"}
-                            <span class="inbox2-pill-div"></span>
+                            <span class="inbox-pill-div"></span>
                         {:else if p.sep}
-                            <span class="inbox2-pill-sep"><GoChevron /></span>
+                            <span class="inbox-pill-sep"><GoChevron /></span>
                         {/if}
                         <button
                             type="button"
-                            class="inbox2-pill"
-                            class:inbox2-pill--on={p.on}
-                            class:inbox2-pill--chain={p.chain}
-                            class:inbox2-pill--bare={!p.icon}
+                            class="inbox-pill"
+                            class:inbox-pill--on={p.on}
+                            class:inbox-pill--chain={p.chain}
+                            class:inbox-pill--bare={!p.icon}
                             aria-pressed={!!p.on}
                             onclick={() => onpill?.(p.key, ri)}
                         >
@@ -64,30 +79,22 @@ $effect(() => {
                     </span>
                 {/each}
                 {#if ri === 0 && pillsEnd}
-                    <span class="inbox2-pill-div"></span>
+                    <span class="inbox-pill-div"></span>
                     {@render pillsEnd()}
                 {/if}
             </div>
         {/each}
-        {#if rows.length}
-            <div class="inbox2-search">
-                <div class="inbox2-search-field">
-                    <SearchInput bind:value={query} {placeholder} {clearLabel} />
-                </div>
-                {@render searchEnd?.()}
-            </div>
-            {@render below?.()}
-        {/if}
+        {#if !searchFirst}{@render search()}{/if}
         {#if buttons.length}
-            <div class="inbox2-actions">
+            <div class="inbox-actions">
                 {#each buttons as b (b.label)}
-                    <div class="inbox2-slot" class:inbox2-slot--hug={b.hug}>
+                    <div class="inbox-slot" class:inbox-slot--hug={b.hug}>
                         {#if b.gold}
                             <FancyButton size="md" href={b.href} onclick={b.onclick} ariaLabel={b.aria} icon={b.icon}>{b.label}</FancyButton>
                         {:else}
-                            <svelte:element this={b.href ? "a" : "button"} type={b.href ? undefined : "button"} href={b.href} class="inbox2-newmap" class:inbox2-newmap--ring={b.ring} aria-label={b.aria} onclick={b.onclick} role={b.href ? "link" : "button"}>
-                                <span class="inbox2-newmap-badge">{@render b.icon()}</span>
-                                <span class="inbox2-newmap-label">{b.label}</span>
+                            <svelte:element this={b.href ? "a" : "button"} type={b.href ? undefined : "button"} href={b.href} class="inbox-newmap" class:inbox-newmap--ring={b.ring} aria-label={b.aria} onclick={b.onclick} role={b.href ? "link" : "button"}>
+                                <span class="inbox-newmap-badge">{@render b.icon()}</span>
+                                <span class="inbox-newmap-label">{b.label}</span>
                             </svelte:element>
                         {/if}
                     </div>
@@ -100,7 +107,7 @@ $effect(() => {
 <style>
 /* Deliberately non-sticky: sticky chrome clipped the back button and
    fought dragged-row transforms. */
-.inbox2-chrome {
+.inbox-chrome {
     display: flex;
     flex-direction: column;
     gap: var(--rt-space-2);
@@ -108,7 +115,7 @@ $effect(() => {
 }
 
 /* Edge to edge: the row cancels the page's gutter so pills slide off the screen, not off the margin. */
-.inbox2-pills {
+.inbox-pills {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -118,21 +125,21 @@ $effect(() => {
     overflow-x: auto;
     scrollbar-width: none;
 }
-.inbox2-pill-slot {
+.inbox-pill-slot {
     flex: none;
     display: flex;
     align-items: center;
     gap: 6px;
 }
-.inbox2-pill-sep {
+.inbox-pill-sep {
     flex: none;
     display: flex;
     color: var(--rt-row-sep);
 }
-.inbox2-pills::-webkit-scrollbar {
+.inbox-pills::-webkit-scrollbar {
     display: none;
 }
-.inbox2-pill {
+.inbox-pill {
     flex: none;
     display: flex;
     align-items: center;
@@ -155,45 +162,45 @@ $effect(() => {
     transition: background 150ms ease;
 }
 /* With no icon the label sits in the middle. */
-.inbox2-pill--bare {
+.inbox-pill--bare {
     padding: 0 16px;
 }
-.inbox2-pill--chain {
+.inbox-pill--chain {
     color: var(--rt-cream);
 }
-.inbox2-pill img {
+.inbox-pill img {
     width: 26px;
     height: 26px;
     object-fit: contain;
 }
 /* theme.css inks every [aria-pressed] for a gold FILL; this pill is only tinted. */
-.inbox2-pill.inbox2-pill--on,
-.inbox2-pill.inbox2-pill--on * {
+.inbox-pill.inbox-pill--on,
+.inbox-pill.inbox-pill--on * {
     color: var(--rt-yellow) !important;
     text-shadow: none;
 }
-.inbox2-pill--on {
+.inbox-pill--on {
     background: color-mix(in srgb, var(--rt-yellow) 14%, transparent);
     box-shadow: inset 0 0 0 2px var(--rt-yellow);
 }
 @media (hover: hover) {
-    .inbox2-pill:hover {
+    .inbox-pill:hover {
         background: color-mix(in srgb, currentColor 12%, transparent);
     }
-    .inbox2-pill.inbox2-pill--on:hover {
+    .inbox-pill.inbox-pill--on:hover {
         background: color-mix(in srgb, currentColor 24%, transparent);
     }
-    .inbox2-newmap:hover {
+    .inbox-newmap:hover {
         background: rgba(255, 255, 255, 0.08);
     }
-    .inbox2-newmap--ring:hover {
+    .inbox-newmap--ring:hover {
         background: color-mix(in srgb, var(--rt-yellow) 12%, #000);
     }
-    .inbox2-search :global(.rt-search:hover:not(:focus-within)) {
+    .inbox-search :global(.rt-search:hover:not(:focus-within)) {
         border-color: color-mix(in srgb, var(--rt-cream) 45%, transparent);
     }
 }
-.inbox2-pill-div {
+.inbox-pill-div {
     flex: none;
     width: 2px;
     height: 26px;
@@ -202,32 +209,32 @@ $effect(() => {
     background: color-mix(in srgb, var(--rt-cream) 22%, transparent);
 }
 
-.inbox2-search {
+.inbox-search {
     display: flex;
     align-items: stretch;
     gap: var(--rt-space-2);
 }
-.inbox2-search-field {
+.inbox-search-field {
     flex: 1;
     min-width: 0;
 }
 
-.inbox2-actions {
+.inbox-actions {
     display: flex;
     align-items: stretch;
     gap: var(--rt-space-2);
 }
-.inbox2-slot {
+.inbox-slot {
     flex: 1 1 0;
     min-width: 0;
     display: flex;
 }
-.inbox2-slot--hug {
+.inbox-slot--hug {
     flex: none;
 }
 
 /* Geometry: keep in sync with FancyButton's .fb + .size-md. */
-.inbox2-newmap {
+.inbox-newmap {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -250,27 +257,27 @@ $effect(() => {
         background 80ms ease;
 }
 /* Beats the global `body.mobile-app span` colour rules. */
-.inbox2-newmap,
-.inbox2-newmap .inbox2-newmap-label,
-.inbox2-newmap .inbox2-newmap-badge {
+.inbox-newmap,
+.inbox-newmap .inbox-newmap-label,
+.inbox-newmap .inbox-newmap-badge {
     color: var(--rt-cream);
 }
-.inbox2-newmap--ring {
+.inbox-newmap--ring {
     background: #000;
     border: 2px solid var(--rt-yellow);
 }
-.inbox2-newmap--ring .inbox2-newmap-label {
+.inbox-newmap--ring .inbox-newmap-label {
     color: var(--rt-yellow);
 }
-.inbox2-newmap:active {
+.inbox-newmap:active {
     background: rgba(255, 255, 255, 0.1);
     transform: translateY(1px);
 }
-.inbox2-newmap-label {
+.inbox-newmap-label {
     display: inline-block;
 }
 /* Sized by its icon: a fixed box squashed any wider mark. */
-.inbox2-newmap-badge {
+.inbox-newmap-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;

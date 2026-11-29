@@ -78,6 +78,8 @@
 	/* The one rust. Darker rusts read brown on #1a1a1a. */
 	--rust: #e99366;
 	--rust-soft: color-mix(in srgb, var(--rust) 14%, transparent);
+	/* Brass: gold at 30%. The border and grid of a table that hangs under a pill. */
+	--brass: var(--rt-border-strong);
 
 	/* The rose of ConfirmedDiamond's art, for text that names it. */
 	--rt-rose: #f0a3bb;
@@ -86,6 +88,10 @@
 
 	/* Sage = third accent: gold=commit, terracotta/rust=context, sage=nature. */
 	--rt-sage: #838963;
+	/* The fifth nesting depth, after sage. */
+	--rt-dusk-plum: #6b5670;
+	/* Inputs only (search bar), never a nesting depth. */
+	--rt-bronze: #cd7f32;
 
 	/* Orange = admin / consequential, between gold and danger; tan is its quieter sibling. */
 	--rt-orange: #e6943c;
@@ -94,14 +100,14 @@
 	--rt-danger: #d4574a;
 	--rt-danger-soft: rgba(214, 90, 74, 0.16);
 
-	/* Quality-704 status: UNDER=rose(missed), OVER=teal(excess), FAULT=red. Dark-UI + on-white(PDF) tone each; -soft = translucent pill fill. Add colours HERE, never hardcode per-component. */
-	--rt-q704-under: #ec6c9c; /* rose — under target (missed spots) */
-	--rt-q704-under-ink: #c42a6e;
-	--rt-q704-under-soft: rgba(236, 108, 156, 0.16);
-	--rt-q704-over: #3fb6c8; /* teal — over target (excess) */
-	--rt-q704-over-ink: #1d7d8e;
-	--rt-q704-over-soft: rgba(63, 182, 200, 0.16);
-	--rt-q704-fault: #f0463a; /* distinctly red — too close to --rt-q704-under (rose) and they read as the same chip */
+	/* Low and high everywhere (Quality, a block's gaps, diffs): UNDER=teal, OVER=rose, FAULT=red. Dark-UI + on-white(PDF) tone each; -soft = translucent pill fill. Add colours HERE, never hardcode per-component. */
+	--rt-q704-under: #3fb6c8;
+	--rt-q704-under-ink: #1d7d8e;
+	--rt-q704-under-soft: rgba(63, 182, 200, 0.16);
+	--rt-q704-over: #ec6c9c;
+	--rt-q704-over-ink: #c42a6e;
+	--rt-q704-over-soft: rgba(236, 108, 156, 0.16);
+	--rt-q704-fault: #f0463a; /* distinctly red — too close to --rt-q704-over (rose) and they read as the same chip */
 	--rt-q704-fault-ink: #c41f12;
 	--rt-q704-fault-soft: rgba(240, 70, 58, 0.16);
 
@@ -214,6 +220,14 @@ hr {
 	height: 1px;
 	background: var(--rust);
 	margin: 0;
+}
+
+/* Global <u>: a figure whose tap opens the sheet that changes it, like a block's trees/ha. Never style u locally. */
+u {
+	color: var(--rt-fg);
+	text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 4px;
 }
 
 /* Item count on a row's type glyph (its parent is position:relative). Counts never sit on the meta line
@@ -616,10 +630,10 @@ hr {
 			.placard-trigger,
 			.placard,
 			.tds-scrim,
+			.rt-side__backdrop,
 			.rt-popover-opt,
 			.rt-row,
 			.rt-row__cell,
-			.rt-row__half,
 			.rt-shared,
 			.na-toggle,
 			.cloud-save,
@@ -627,7 +641,11 @@ hr {
 			.fault-card,
 			.fault-card--usual,
 			.bags-img-label,
-			.hrow
+			.hrow,
+			.glow,
+			.np-btn,
+			.np--steel *,
+			.pr *
 		):hover {
 		background-color: color-mix(in srgb, var(--rt-yellow) 30%, transparent);
 		outline: 3px solid color-mix(in srgb, currentColor 9%, transparent);
@@ -1645,4 +1663,45 @@ body.map-only .mobile-map-fill .maplibregl-ctrl-bottom-right {
 .rt-rule {
     height: 1px;
     background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rt-yellow) 45%, transparent), transparent);
+}
+
+/* gc/leaveConfirm.ts: a tap that leaves the page asks first, inside the control it was made on. */
+.gc-leave {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1.5px solid var(--rt-yellow);
+    border-radius: inherit;
+    background: var(--rt-panel);
+    color: var(--rt-yellow);
+    font: 600 15px / 1 Inter, system-ui, sans-serif;
+    white-space: nowrap;
+    overflow: hidden;
+    container-type: size;
+    pointer-events: none;
+}
+.gc-leave__ask {
+    display: none;
+}
+.gc-leave img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
+@container (max-width: 110px) {
+    .gc-leave__words {
+        display: none;
+    }
+    .gc-leave__ask {
+        display: inline;
+        margin-left: -6px;
+    }
+    .gc-leave img {
+        width: 18px;
+        height: 18px;
+    }
 }

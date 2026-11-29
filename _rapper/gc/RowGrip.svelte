@@ -5,8 +5,8 @@ import type { Attachment } from "svelte/attachments";
 let { attach, label, dragging = false }: { attach: Attachment<HTMLElement>; label: string; dragging?: boolean } = $props();
 </script>
 
-<div class="inbox2-handle" class:inbox2-handle--dragging={dragging} {@attach attach} aria-label={label} role="button" tabindex="0">
-    {#each { length: 8 } as _, n (n)}<div class="inbox2-grip"></div>{/each}
+<div class="inbox-handle" class:inbox-handle--dragging={dragging} {@attach attach} aria-label={label} role="button" tabindex="0">
+    {#each { length: 8 } as _, n (n)}<div class="inbox-grip"></div>{/each}
 </div>
 
 <style>
@@ -25,7 +25,7 @@ let { attach, label, dragging = false }: { attach: Attachment<HTMLElement>; labe
     z-index: 5;
     box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.5);
 }
-.inbox2-handle {
+.inbox-handle {
     /* Exactly the strip, so the dots sit centred in it however wide a host makes it. */
     position: absolute;
     right: 0;
@@ -46,16 +46,16 @@ let { attach, label, dragging = false }: { attach: Attachment<HTMLElement>; labe
     background: transparent;
     border: 0;
 }
-.inbox2-handle:active {
+.inbox-handle:active {
     cursor: grabbing;
 }
-.inbox2-grip {
+.inbox-grip {
     width: 5px;
     height: 5px;
     border-radius: 50%;
     background: rgba(0, 0, 0, 0.35);
 }
-.inbox2-handle--dragging .inbox2-grip {
+.inbox-handle--dragging .inbox-grip {
     background: rgba(255, 215, 0, 0.6);
 }
 </style>

@@ -25,12 +25,10 @@ CREATE TABLE `appState` (
 	`isGridFine` integer DEFAULT 1 NOT NULL,
 	`lastBlockConfirmAt` text,
 	`lastParityResetAt` text,
-	`blockKey` text,
 	`mapFeatureKey` text,
 	`mapKey` text,
 	`qaSurveyKey` text,
 	`selfKey` text NOT NULL,
-	FOREIGN KEY (`blockKey`) REFERENCES `blockEntity`(`blockKey`) ON UPDATE no action ON DELETE set null,
 	FOREIGN KEY (`mapFeatureKey`) REFERENCES `mapFeatureEntity`(`mapFeatureKey`) ON UPDATE no action ON DELETE set null,
 	FOREIGN KEY (`mapKey`) REFERENCES `mapEntity`(`mapKey`) ON UPDATE no action ON DELETE restrict,
 	FOREIGN KEY (`qaSurveyKey`) REFERENCES `qaSurveyEntity`(`qaSurveyKey`) ON UPDATE no action ON DELETE restrict,
@@ -217,6 +215,15 @@ CREATE TABLE `deliveryTable` (
 --> statement-breakpoint
 CREATE INDEX `deliveryTable_key_idx` ON `deliveryTable` (`mapFeatureKey`,`cropKey`);--> statement-breakpoint
 CREATE INDEX `deliveryTable_replaces_idx` ON `deliveryTable` (`replacesKey`);--> statement-breakpoint
+CREATE TABLE `deviceKeyRevokeTable` (
+	`revokeKey` text PRIMARY KEY NOT NULL,
+	`deviceKey` text NOT NULL,
+	`revokedByKey` text NOT NULL,
+	`createdAt` text NOT NULL,
+	FOREIGN KEY (`revokedByKey`) REFERENCES `personEntity`(`personKey`) ON UPDATE no action ON DELETE restrict
+);
+--> statement-breakpoint
+CREATE INDEX `deviceKeyRevokeTable_key_idx` ON `deviceKeyRevokeTable` (`deviceKey`);--> statement-breakpoint
 CREATE TABLE `deviceKeyTable` (
 	`deviceKey` text NOT NULL,
 	`personKey` text NOT NULL,
@@ -225,6 +232,12 @@ CREATE TABLE `deviceKeyTable` (
 );
 --> statement-breakpoint
 CREATE INDEX `deviceKeyTable_person_idx` ON `deviceKeyTable` (`personKey`);--> statement-breakpoint
+CREATE TABLE `deviceNameTable` (
+	`deviceKey` text PRIMARY KEY NOT NULL,
+	`deviceName` text NOT NULL,
+	`createdAt` text DEFAULT '' NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE `editNoteTable` (
 	`noteKey` text PRIMARY KEY NOT NULL,
 	`tableName` text NOT NULL,
@@ -381,6 +394,7 @@ CREATE TABLE `packageTable` (
 	`countsJson` text DEFAULT '' NOT NULL,
 	`sentVersionKeysJson` text DEFAULT '' NOT NULL,
 	`senderHighWaterAt` text DEFAULT '' NOT NULL,
+	`signerKey` text DEFAULT '' NOT NULL,
 	`shareLinkId` text DEFAULT '' NOT NULL,
 	`shareDeleteToken` text DEFAULT '' NOT NULL,
 	`shareAccess` text DEFAULT '' NOT NULL,
@@ -662,7 +676,7 @@ CREATE TABLE IF NOT EXISTS bagUpView AS SELECT v.versionKey, v.bagUpKey, v.plant
 CREATE INDEX bagUpView_thing_idx ON bagUpView (bagUpKey);
 CREATE TABLE IF NOT EXISTS tallyView AS SELECT v.versionKey, v.tallyKey, v.boxTag, v.speciesKey, v.plantedQty, v.pricePerTree, v.currency, v.bagUpKey, v.bagKey, v.cropKey, v.workMode, e.createdAt, v.replacesKey, v.kind, v.actKey, v.editedByKey, e.createdByKey FROM tallyTable v JOIN tallyEntity e USING (tallyKey) WHERE false;
 CREATE INDEX tallyView_thing_idx ON tallyView (tallyKey);
-CREATE TABLE IF NOT EXISTS packageView AS SELECT v.versionKey, v.packageKey, v.fileName, v.direction, v.packageType, v.plantedDt, v.sentAt, v.receivedAt, v.rawJson, v.byteSize, v.logLine, v.countsJson, v.sentVersionKeysJson, v.senderHighWaterAt, v.shareLinkId, v.shareDeleteToken, v.shareAccess, e.createdAt, v.replacesKey, v.kind, v.actKey, v.editedByKey, e.createdByKey FROM packageTable v JOIN packageEntity e USING (packageKey) WHERE false;
+CREATE TABLE IF NOT EXISTS packageView AS SELECT v.versionKey, v.packageKey, v.fileName, v.direction, v.packageType, v.plantedDt, v.sentAt, v.receivedAt, v.rawJson, v.byteSize, v.logLine, v.countsJson, v.sentVersionKeysJson, v.senderHighWaterAt, v.signerKey, v.shareLinkId, v.shareDeleteToken, v.shareAccess, e.createdAt, v.replacesKey, v.kind, v.actKey, v.editedByKey, e.createdByKey FROM packageTable v JOIN packageEntity e USING (packageKey) WHERE false;
 CREATE INDEX packageView_thing_idx ON packageView (packageKey);
 CREATE TABLE IF NOT EXISTS personView AS SELECT v.versionKey, v.personKey, v.username, v.alias, v.color, v.colorPickedAt, v.sameAsKey, v.hiddenAt, v.alwaysPreviewAt, v.starredAt, e.createdAt, v.replacesKey, v.kind, v.actKey FROM personTable v JOIN personEntity e USING (personKey) WHERE false;
 CREATE INDEX personView_thing_idx ON personView (personKey);
