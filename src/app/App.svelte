@@ -63,7 +63,7 @@
 				open(bytes, LIVE);
 				updated = at ? Date.parse(at) : undefined;
 			},
-			() => ((account = null), (following = false)),
+			() => ((account = null), (following = false), (pullFailed = undefined)),
 			(failed) => (pullFailed = failed),
 		);
 	}
