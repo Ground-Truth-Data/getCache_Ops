@@ -95,11 +95,9 @@ test('an account with no upload yet lands on its empty copy at once', async () =
 	vi.unstubAllEnvs();
 });
 
-test('a table Central lacks comes back empty, and the rest still loads', async () => {
+test('a table Central lacks fails the pull, naming the table', async () => {
 	const lacking = (path: string, range?: string) => (path.startsWith('editNoteTable?') ? Promise.resolve(new Response('', { status: 404 })) : central(path, range));
-	await openDatabase(await build(lacking));
-	expect(query('SELECT count(*) AS n FROM editNoteTable')).toEqual([{ n: 0 }]);
-	expect(query(perDay)).toEqual(perDayInSample);
+	await expect(build(lacking)).rejects.toThrow('Central editNoteTable: HTTP 404');
 });
 
 test('a company deleted on the phone is gone from the reports, a renamed one shows its new name', async () => {
