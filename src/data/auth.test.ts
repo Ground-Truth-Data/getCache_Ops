@@ -116,13 +116,13 @@ test.each([
 ])("a refused sign-in call throws Supabase's own reason %o", async (body, reason) => {
 	const auth = await at('getcache.org');
 	fetch.mockResolvedValue(Response.json(body, { status: 400 }));
-	await expect(auth.sendCode('u@x.org')).rejects.toThrow(new Error(reason));
+	await expect(auth.sendCode('u@x.org')).rejects.toThrow(Object.assign(new Error(reason), { status: 400 }));
 });
 
 test('a refused sign-in call with no JSON body throws its HTTP status', async () => {
 	const auth = await at('getcache.org');
 	fetch.mockResolvedValue(new Response('<html>bad gateway', { status: 502 }));
-	await expect(auth.sendCode('u@x.org')).rejects.toThrow(new Error('HTTP 502'));
+	await expect(auth.sendCode('u@x.org')).rejects.toThrow(Object.assign(new Error('HTTP 502'), { status: 502 }));
 });
 
 test('a session with over a minute left is used as is, never refreshed', async () => {
@@ -156,6 +156,19 @@ test('a refused refresh on Ops warns, signs out and answers no session', async (
 	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 	fetch.mockResolvedValue(Response.json({ msg: 'Invalid Refresh Token' }, { status: 400 }));
 	expect(await auth.fresh()).toBeNull();
-	expect(warn).toHaveBeenCalledWith('[ops] sign-in refresh failed', new Error('Invalid Refresh Token'));
+	expect(warn).toHaveBeenCalledWith('[ops] sign-in refresh failed', Object.assign(new Error('Invalid Refresh Token'), { status: 400 }));
 	expect(jar.cookie).toMatch(/^gc-ops-session=; .*max-age=0;/);
+});
+
+test.each([
+	['offline', () => Promise.reject(new TypeError('Failed to fetch'))],
+	['an auth 5xx', () => Promise.resolve(new Response('<html>bad gateway', { status: 502 }))],
+])('a refresh that fails %s warns and keeps the session on Ops', async (_, answer) => {
+	const auth = await at('brinkman.getcacheops.org');
+	jar.cookie = `gc-ops-session=${encodeURIComponent(JSON.stringify(user(inSeconds(30))))}`;
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	fetch.mockImplementation(answer);
+	await expect(auth.fresh()).rejects.toThrow();
+	expect(warn).toHaveBeenCalled();
+	expect(cookieSession().refresh_token).toBe('r1');
 });

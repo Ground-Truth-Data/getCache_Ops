@@ -18,19 +18,22 @@ export function signedIn(): { authId: string; email: string } | null {
 
 class SignedOut extends Error {}
 
+// A token the local clock calls good can still be refused (a slow clock): refresh once and retry before signing out.
 async function rest(path: string, range?: string): Promise<Response> {
-	const s = await fresh();
-	if (!s) throw new SignedOut('signed out of Get Cache');
-	const res = await fetch(`${env.PUBLIC_GC_RT_supabase_address}/rest/v1/${path}`, {
-		headers: {
-			apikey: env.PUBLIC_GC_RT_supabase_key,
-			authorization: `Bearer ${s.access_token}`,
-			'accept-profile': 'getCacheMobile',
-			...(range ? { range } : {}),
-		},
-	});
-	if (res.status === 401) throw new SignedOut('your sign-in has expired: sign in to Get Cache again');
-	return res;
+	for (const now of [false, true]) {
+		const s = await fresh(now);
+		if (!s) throw new SignedOut('signed out of Get Cache');
+		const res = await fetch(`${env.PUBLIC_GC_RT_supabase_address}/rest/v1/${path}`, {
+			headers: {
+				apikey: env.PUBLIC_GC_RT_supabase_key,
+				authorization: `Bearer ${s.access_token}`,
+				'accept-profile': 'getCacheMobile',
+				...(range ? { range } : {}),
+			},
+		});
+		if (res.status !== 401) return res;
+	}
+	throw new SignedOut('your sign-in has expired: sign in to Get Cache again');
 }
 
 /** When Central last took a phone upload for this account: it moves exactly when the rows do. */
@@ -98,9 +101,10 @@ const idb = <T>(run: (s: IDBObjectStore) => IDBRequest<T>, mode: IDBTransactionM
 
 /** Hands over the cached copy, then a fresh one whenever Central takes a phone upload: checked
  *  now, on focus, and every 30 s while visible. `at` is when Central took it. Calls `onOut` and
- *  stops when the token lapses; any other failed pull goes to `onFail` and the planter stays
- *  signed in: the page lands on data, on the failure, or on signed out, never on a wait. */
-export function follow(onBytes: (bytes: Uint8Array, at: string) => void, onOut: () => void, onFail: (why: string) => void): () => void {
+ *  stops when the token lapses. Every other pull ends in `onPulled`: with what failed, while the
+ *  planter stays signed in, or with nothing once a pull succeeds. The page lands on data, on the
+ *  failure, or on signed out, never on a wait. */
+export function follow(onBytes: (bytes: Uint8Array, at: string) => void, onOut: () => void, onPulled: (failed?: string) => void): () => void {
 	const who = signedIn();
 	if (!who) return (onOut(), () => {});
 	let seen: string | undefined;
@@ -114,12 +118,13 @@ export function follow(onBytes: (bytes: Uint8Array, at: string) => void, onOut: 
 			if (at !== seen) {
 				const bytes = await build();
 				show(bytes, at);
+				onPulled();
 				await idb((s) => s.put({ cursor: at, bytes }, who.authId), 'readwrite').catch((e) => console.warn('[ops] copy not cached', e));
-			}
+			} else onPulled();
 		} catch (e) {
 			console.warn('[ops] pull failed', e);
-			if (e instanceof SignedOut || !signedIn()) (stop(), onOut());
-			else onFail((e as Error).message);
+			if (e instanceof SignedOut) (stop(), onOut());
+			else onPulled(e instanceof Error ? e.message : String(e));
 		} finally {
 			busy = false;
 		}

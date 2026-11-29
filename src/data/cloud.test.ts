@@ -82,6 +82,47 @@ test('a pull Central fails, for a signed-in planter, says what failed and keeps 
 	vi.unstubAllEnvs();
 });
 
+test('a good pull after a failed one clears the failure, though Central has nothing new', async () => {
+	const cursors = [Response.json([{ superCruddedAt: 'noon' }]), new Response('', { status: 500 }), Response.json([{ superCruddedAt: 'noon' }])];
+	browser(3600, (path) => (path === 'snapshot' ? cursors.shift()! : Response.json([])));
+	let again = () => {};
+	vi.stubGlobal('addEventListener', (_: string, run: () => void) => (again = run));
+	const onPulled = vi.fn();
+	const stop = follow(() => {}, () => {}, onPulled);
+	await settle();
+	again();
+	await settle();
+	again();
+	await settle();
+	stop();
+	expect(onPulled.mock.calls).toEqual([[], ['Central: HTTP 500'], []]);
+	vi.unstubAllGlobals();
+	vi.unstubAllEnvs();
+});
+
+test('a token Central refuses while the local clock says it is good is refreshed once, and the pull goes on', async () => {
+	vi.stubEnv('PUBLIC_GC_RT_supabase_address', 'https://dev.supabase.co');
+	const store = new Map([['sb-dev-auth-token', JSON.stringify({ access_token: 'old', refresh_token: 'r1', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'p@x' } })]]);
+	vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
+	vi.stubGlobal('document', { hidden: false });
+	vi.stubGlobal('addEventListener', () => {});
+	vi.stubGlobal('removeEventListener', () => {});
+	const next = { access_token: 'new', refresh_token: 'r2', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'p@x' } };
+	vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+		if (url.includes('/auth/v1/token')) return Response.json(next);
+		return (init.headers as Record<string, string>).authorization === 'Bearer new' ? Response.json([]) : new Response('', { status: 401 });
+	});
+	const onBytes = vi.fn();
+	const onOut = vi.fn();
+	const stop = follow(onBytes, onOut, () => {});
+	await settle();
+	stop();
+	expect(onOut).not.toHaveBeenCalled();
+	expect(onBytes).toHaveBeenCalledOnce();
+	vi.unstubAllGlobals();
+	vi.unstubAllEnvs();
+});
+
 test('an account with no upload yet lands on its empty copy at once', async () => {
 	browser(3600, () => Response.json([]));
 	const onBytes = vi.fn();
