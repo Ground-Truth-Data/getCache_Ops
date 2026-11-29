@@ -49,20 +49,26 @@ async function auth(path: string, body: object): Promise<Session> {
 		body: JSON.stringify(body),
 	});
 	const json = await res.json().catch(() => ({}));
-	if (!res.ok) throw new Error(json.msg ?? json.error_description ?? json.message ?? `HTTP ${res.status}`);
+	if (!res.ok) throw Object.assign(new Error(json.msg ?? json.error_description ?? json.message ?? `HTTP ${res.status}`), { status: res.status });
 	return json;
 }
 
 let refreshing: Promise<Session | null> | undefined;
 
-/** The session, refreshed when it has under a minute left. Callers share one refresh: a refresh token is spent
- *  on first use. */
-export function fresh(): Promise<Session | null> {
+/** The session, refreshed when it has under a minute left, or when `now` because Central refused its token.
+ *  Callers share one refresh: a refresh token is spent on first use. Only a refused refresh token signs out;
+ *  offline or an auth 5xx throws and keeps the session for the next try. */
+export function fresh(now = false): Promise<Session | null> {
 	const s = stored();
-	if (!s?.refresh_token || s.expires_at * 1000 - Date.now() > 60_000) return Promise.resolve(session());
+	if (!s?.refresh_token || (!now && s.expires_at * 1000 - Date.now() > 60_000)) return Promise.resolve(session());
 	return (refreshing ??= auth('token?grant_type=refresh_token', { refresh_token: s.refresh_token })
 		.then((next) => (keep(next), next))
-		.catch((e) => (console.warn('[ops] sign-in refresh failed', e), keep(null), null))
+		.catch((e) => {
+			console.warn('[ops] sign-in refresh failed', e);
+			if (e.status !== 400 && e.status !== 401) throw e;
+			keep(null);
+			return null;
+		})
 		.finally(() => (refreshing = undefined)));
 }
 

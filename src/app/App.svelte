@@ -17,6 +17,7 @@
 
 	let ops = $state<Ops>();
 	let error = $state<string>();
+	let pullFailed = $state<string>();
 	let source = $state('');
 
 	const pages = [...(space ? [['company', 'Organization']] : []), ['home', 'Home'], ['reports', 'Reports'], ['plugins', 'Plugins'], ...reports.map((r) => [`p/${r.id}`, r.name]), ['custom', 'Custom'], ['advanced', 'Advanced']];
@@ -52,7 +53,7 @@
 	// A company's own page needs only the sign-in; the planter's whole Central copy is built once a page shows it.
 	let following = false;
 	async function watch() {
-		await fresh();
+		await fresh().catch((e) => console.warn('[ops] sign-in not refreshed', e));
 		account ||= signedIn();
 		if (!account || following || page[0] === 'company') return;
 		following = true;
@@ -63,7 +64,7 @@
 				updated = at ? Date.parse(at) : undefined;
 			},
 			() => ((account = null), (following = false)),
-			(why) => (error = `${LIVE}: ${why}`),
+			(failed) => (pullFailed = failed),
 		);
 	}
 	// Only Get Cache's own site can read the planter's file and sign-in: a popup there sends a copy here.
@@ -160,6 +161,8 @@
 
 	<main class="mx-auto max-w-7xl px-6 py-6">
 		{#if error}<p class="mb-4 text-muted" data-error>{error}</p>{/if}
+		<!-- A failed cloud pull says nothing over a copy from the phone or a file. -->
+		{#if pullFailed && (!source || source === LIVE)}<p class="mb-4 text-muted" data-error>{LIVE}: {pullFailed}</p>{/if}
 		{#if why && page[0] !== 'company' && page[0] !== 'plugins' && !orgsPage}<p class="mb-4 text-muted" data-why>{why}</p>{/if}
 		<!-- Svelte keeps the old page when the new one throws while built, under the new tab: a page's failure stays its own. -->
 		{#key orgsPage || page[0]}
