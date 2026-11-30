@@ -220,6 +220,8 @@ CREATE TABLE `deviceKeyRevokeTable` (
 	`deviceKey` text NOT NULL,
 	`revokedByKey` text NOT NULL,
 	`createdAt` text NOT NULL,
+	`revokedWithKey` text NOT NULL,
+	`revokeSig` text NOT NULL,
 	FOREIGN KEY (`revokedByKey`) REFERENCES `personEntity`(`personKey`) ON UPDATE no action ON DELETE restrict
 );
 --> statement-breakpoint

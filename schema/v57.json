@@ -436,10 +436,6 @@
 					"type": "TEXT"
 				},
 				{
-					"name": "blockKey",
-					"type": "TEXT"
-				},
-				{
 					"name": "mapFeatureKey",
 					"type": "TEXT"
 				},
@@ -1226,6 +1222,36 @@
 			]
 		},
 		{
+			"name": "deviceKeyRevokeTable",
+			"kind": "table",
+			"columns": [
+				{
+					"name": "revokeKey",
+					"type": "TEXT"
+				},
+				{
+					"name": "deviceKey",
+					"type": "TEXT"
+				},
+				{
+					"name": "revokedByKey",
+					"type": "TEXT"
+				},
+				{
+					"name": "createdAt",
+					"type": "TEXT"
+				},
+				{
+					"name": "revokedWithKey",
+					"type": "TEXT"
+				},
+				{
+					"name": "revokeSig",
+					"type": "TEXT"
+				}
+			]
+		},
+		{
 			"name": "deviceKeyTable",
 			"kind": "table",
 			"columns": [
@@ -1235,6 +1261,24 @@
 				},
 				{
 					"name": "personKey",
+					"type": "TEXT"
+				}
+			]
+		},
+		{
+			"name": "deviceNameTable",
+			"kind": "table",
+			"columns": [
+				{
+					"name": "deviceKey",
+					"type": "TEXT"
+				},
+				{
+					"name": "deviceName",
+					"type": "TEXT"
+				},
+				{
+					"name": "createdAt",
 					"type": "TEXT"
 				}
 			]
@@ -1898,6 +1942,10 @@
 					"type": "TEXT"
 				},
 				{
+					"name": "signerKey",
+					"type": "TEXT"
+				},
+				{
 					"name": "shareLinkId",
 					"type": "TEXT"
 				},
@@ -1989,6 +2037,10 @@
 				},
 				{
 					"name": "senderHighWaterAt",
+					"type": "TEXT"
+				},
+				{
+					"name": "signerKey",
 					"type": "TEXT"
 				},
 				{
